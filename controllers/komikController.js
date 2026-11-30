@@ -89,7 +89,7 @@ async function getById(req, res) {
 
 async function create(req, res) {
   try {
-    const { judul, sinopsis, tahun_terbit, penulis_id, genre_ids } = req.body;
+    const { judul, sinopsis, tahun_terbit, penulis_id, genre_ids } = req.body || {};
 
     if (!judul || !sinopsis || !tahun_terbit || !penulis_id) {
       deleteUploadedFile(req.file?.filename);
@@ -152,7 +152,7 @@ async function create(req, res) {
 async function update(req, res) {
   try {
     const { id } = req.params;
-    const { judul, sinopsis, tahun_terbit, penulis_id, genre_ids } = req.body;
+    const { judul, sinopsis, tahun_terbit, penulis_id, genre_ids } = req.body || {};
 
     const komik = await Komik.findByPk(id);
     if (!komik) {

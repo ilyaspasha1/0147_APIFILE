@@ -10,7 +10,7 @@ const penulisSafeAttributes = ['id', 'nama', 'email', 'createdAt', 'updatedAt'];
 
 async function register(req, res) {
   try {
-    const { nama, email, password } = req.body;
+    const { nama, email, password } = req.body || {};
 
     if (!nama || !email || !password) {
       return res.status(400).json({
@@ -58,7 +58,7 @@ async function register(req, res) {
 
 async function login(req, res) {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     if (!email || !password) {
       return res.status(400).json({
@@ -161,7 +161,7 @@ async function getById(req, res) {
 async function update(req, res) {
   try {
     const { id } = req.params;
-    const { nama, email, password } = req.body;
+    const { nama, email, password } = req.body || {};
 
     const penulis = await Penulis.findByPk(id);
 

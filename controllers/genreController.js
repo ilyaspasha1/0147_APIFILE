@@ -48,7 +48,7 @@ async function getById(req, res) {
 
 async function create(req, res) {
   try {
-    const { nama, deskripsi } = req.body;
+    const { nama, deskripsi } = req.body || {};
 
     if (!nama) {
       return res.status(400).json({
@@ -85,7 +85,7 @@ async function create(req, res) {
 async function update(req, res) {
   try {
     const { id } = req.params;
-    const { nama, deskripsi } = req.body;
+    const { nama, deskripsi } = req.body || {};
 
     const genre = await Genre.findByPk(id);
 
