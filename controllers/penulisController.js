@@ -3,6 +3,10 @@ const jwt = require('jsonwebtoken');
 const db = require('../models');
 
 const Penulis = db.Penulis;
+const Komik = db.Komik;
+const { Op } = db.Sequelize;
+
+const penulisSafeAttributes = ['id', 'nama', 'email', 'createdAt', 'updatedAt'];
 
 async function register(req, res) {
   try {
@@ -103,7 +107,153 @@ async function login(req, res) {
   }
 }
 
+async function getAll(req, res) {
+  try {
+    const penulis = await Penulis.findAll({
+      attributes: penulisSafeAttributes,
+      include: [
+        {
+          model: Komik,
+          as: 'komik',
+          attributes: ['id', 'judul', 'tahun_terbit', 'gambar']
+        }
+      ],
+      order: [['id', 'ASC']]
+    });
+
+    return res.status(200).json(penulis);
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message
+    });
+  }
+}
+
+async function getById(req, res) {
+  try {
+    const { id } = req.params;
+
+    const penulis = await Penulis.findByPk(id, {
+      attributes: penulisSafeAttributes,
+      include: [
+        {
+          model: Komik,
+          as: 'komik',
+          attributes: ['id', 'judul', 'sinopsis', 'tahun_terbit', 'gambar']
+        }
+      ]
+    });
+
+    if (!penulis) {
+      return res.status(404).json({
+        message: 'Penulis tidak ditemukan.'
+      });
+    }
+
+    return res.status(200).json(penulis);
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message
+    });
+  }
+}
+
+async function update(req, res) {
+  try {
+    const { id } = req.params;
+    const { nama, email, password } = req.body;
+
+    const penulis = await Penulis.findByPk(id);
+
+    if (!penulis) {
+      return res.status(404).json({
+        message: 'Penulis tidak ditemukan.'
+      });
+    }
+
+    if (email && email !== penulis.email) {
+      const duplicate = await Penulis.findOne({
+        where: {
+          email,
+          id: { [Op.ne]: id }
+        }
+      });
+
+      if (duplicate) {
+        return res.status(409).json({
+          message: 'Email sudah terdaftar.'
+        });
+      }
+    }
+
+    const updateData = {
+      nama: nama !== undefined ? nama : penulis.nama,
+      email: email !== undefined ? email : penulis.email
+    };
+
+    if (password) {
+      updateData.password = await bcrypt.hash(password, 10);
+    }
+
+    await penulis.update(updateData);
+
+    return res.status(200).json({
+      message: 'Penulis berhasil diperbarui.',
+      data: {
+        id: penulis.id,
+        nama: penulis.nama,
+        email: penulis.email
+      }
+    });
+  } catch (error) {
+    if (error.name === 'SequelizeValidationError') {
+      return res.status(400).json({
+        message: error.errors.map((e) => e.message).join(', ')
+      });
+    }
+    return res.status(500).json({
+      message: error.message
+    });
+  }
+}
+
+async function remove(req, res) {
+  try {
+    const { id } = req.params;
+
+    const penulis = await Penulis.findByPk(id);
+
+    if (!penulis) {
+      return res.status(404).json({
+        message: 'Penulis tidak ditemukan.'
+      });
+    }
+
+    const komik = await penulis.getKomik();
+
+    if (komik.length > 0) {
+      return res.status(400).json({
+        message: 'Penulis masih memiliki komik dan tidak dapat dihapus.'
+      });
+    }
+
+    await penulis.destroy();
+
+    return res.status(200).json({
+      message: 'Penulis berhasil dihapus.'
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message
+    });
+  }
+}
+
 module.exports = {
   register,
-  login
+  login,
+  getAll,
+  getById,
+  update,
+  remove
 };
