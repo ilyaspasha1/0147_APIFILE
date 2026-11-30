@@ -11,6 +11,18 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+app.get('/', (req, res) => {
+  res.status(200).json({
+    message: '0147_APIFILE API is running',
+    endpoints: {
+      auth: ['/api/register', '/api/login'],
+      penulis: '/api/penulis',
+      genre: '/api/genre',
+      komik: '/api/komik'
+    }
+  });
+});
+
 app.use('/api', require('./routes/api'));
 
 app.use((err, req, res, next) => {
